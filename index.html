@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+<title>To Do &amp; Ideas</title>
+<meta name="description" content="A calm personal list for tasks and business ideas." />
+<meta name="theme-color" content="#f1ece2" />
+<!-- iOS home-screen / standalone -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="To Do" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" href="icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #f1ece2;
+    --surface: #faf7f0;
+    --surface-2: #f6f1e8;
+    --ink: #2a2620;
+    --muted: #8c8475;
+    --faint: #b6ad9c;
+    --line: rgba(42,38,32,0.10);
+    --accent: oklch(0.60 0.12 42);
+    --accent-press: oklch(0.54 0.12 42);
+    --hi: oklch(0.58 0.15 30);
+    --med: oklch(0.66 0.12 78);
+    --lo: oklch(0.66 0.02 80);
+    --serif: 'Spectral', Georgia, 'Times New Roman', serif;
+    --sans: 'Public Sans', system-ui, -apple-system, sans-serif;
+    --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  html { background: var(--paper); }
+  body {
+    font-family: var(--sans); color: var(--ink); background: var(--paper);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+    overflow: hidden; overscroll-behavior: none;
+  }
+  button { font-family: inherit; }
+
+  .app { height: 100%; display: flex; flex-direction: column; background: var(--paper); max-width: 640px; margin: 0 auto; position: relative; }
+
+  /* header */
+  .head { padding: calc(18px + var(--safe-top)) 22px 0; flex: 0 0 auto; }
+  .headtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .kicker { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint); font-weight: 600; white-space: nowrap; }
+  .title { font-family: var(--serif); font-weight: 500; font-size: 40px; line-height: 1.0; margin: 6px 0 0; letter-spacing: -0.01em; }
+  .count { font-size: 13.5px; color: var(--muted); margin-top: 9px; min-height: 17px; }
+  .menubtn { flex: 0 0 auto; width: 40px; height: 40px; margin-top: 2px; border: 0; background: transparent; border-radius: 12px; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .2s; }
+  .menubtn:active { background: var(--surface-2); }
+
+  /* segmented */
+  .seg { display: flex; gap: 4px; margin: 16px 22px 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px; flex: 0 0 auto; }
+  .seg button { flex: 1; appearance: none; border: 0; background: transparent; font-weight: 600; font-size: 14.5px; color: var(--muted); padding: 10px 0; border-radius: 999px; cursor: pointer; transition: color .2s, background .25s, box-shadow .25s; }
+  .seg button[aria-selected="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 2px rgba(42,38,32,0.08), 0 0 0 1px rgba(42,38,32,0.04); }
+
+  /* list */
+  .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 6px 14px 150px; -webkit-overflow-scrolling: touch; }
+  .scroll::-webkit-scrollbar { width: 0; }
+
+  .card { background: var(--surface); border-radius: 18px; margin: 8px 0; padding: 14px 14px 14px 12px; box-shadow: 0 1px 2px rgba(42,38,32,0.05); border: 1px solid rgba(42,38,32,0.04); }
+  @media (prefers-reduced-motion: reduce) { }
+  .card.done { background: transparent; box-shadow: none; border-color: transparent; }
+  .row { display: flex; gap: 12px; align-items: flex-start; }
+
+  .check { flex: 0 0 auto; width: 28px; height: 28px; margin-top: 0; border-radius: 50%; border: 1.8px solid var(--faint); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color .2s, background .2s, transform .1s; padding: 0; }
+  .check:active { transform: scale(0.88); }
+  .check.on { background: var(--accent); border-color: var(--accent); }
+  .check svg { opacity: 0; transform: scale(0.5); transition: opacity .2s, transform .25s cubic-bezier(.3,1.3,.5,1); }
+  .check.on svg { opacity: 1; transform: scale(1); }
+  .ideabullet { flex: 0 0 auto; width: 8px; align-self: stretch; min-height: 26px; border-radius: 999px; background: var(--accent); opacity: 0.45; }
+
+  .body { flex: 1; min-width: 0; cursor: pointer; }
+  .itemtitle { font-family: var(--serif); font-size: 18.5px; font-weight: 500; line-height: 1.28; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+  .card.done .itemtitle { text-decoration: line-through; color: var(--muted); text-decoration-color: var(--faint); }
+  .meta { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-top: 8px; }
+  .badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .pri-High { color: var(--hi); background: color-mix(in oklab, var(--hi) 13%, transparent); }
+  .pri-High .dot { background: var(--hi); }
+  .pri-Medium { color: oklch(0.5 0.1 70); background: color-mix(in oklab, var(--med) 18%, transparent); }
+  .pri-Medium .dot { background: var(--med); }
+  .pri-Low { color: var(--muted); background: var(--surface-2); }
+  .pri-Low .dot { background: var(--lo); }
+  .due { color: var(--muted); background: var(--surface-2); }
+  .due.over { color: var(--hi); background: color-mix(in oklab, var(--hi) 11%, transparent); }
+  .notesline { font-size: 13.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* expanded */
+  .exp { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .exp .full { font-size: 14px; color: var(--ink); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .exp .full.empty { color: var(--faint); font-style: italic; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { appearance: none; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: 13px; padding: 9px 15px; border-radius: 10px; cursor: pointer; }
+  .btn:active { transform: scale(0.97); }
+  .btn.del { color: var(--hi); border-color: color-mix(in oklab, var(--hi) 24%, transparent); background: transparent; margin-left: auto; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* fields */
+  .field { width: 100%; font-family: var(--sans); font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin-bottom: 9px; }
+  .field:focus { outline: none; border-color: var(--accent); }
+  textarea.field { resize: none; line-height: 1.5; min-height: 64px; font-size: 15px; }
+  .fieldrow { display: flex; gap: 9px; }
+  .fieldrow > * { flex: 1; min-width: 0; }
+  select.field, input[type="date"].field { -webkit-appearance: none; appearance: none; }
+  select.field { background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%238c8475' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; padding-right: 32px; }
+
+  .empty { text-align: center; color: var(--faint); font-family: var(--serif); font-size: 19px; padding: 56px 30px; font-style: italic; }
+  .sectlabel { font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); font-weight: 600; margin: 18px 6px 2px; }
+
+  /* compose */
+  .compose { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + var(--safe-bottom)); background: linear-gradient(to top, var(--paper) 62%, transparent); }
+  .composeInner { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 22px rgba(42,38,32,0.10); overflow: hidden; }
+  .composeTop { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; }
+  .composeTop input { flex: 1; min-width: 0; border: 0; background: transparent; font-family: var(--sans); font-size: 16px; color: var(--ink); padding: 10px 0; }
+  .composeTop input:focus { outline: none; }
+  .composeTop input::placeholder { color: var(--faint); }
+  .addbtn { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .2s, transform .1s, background .15s; }
+  .addbtn:active { transform: scale(0.92); background: var(--accent-press); }
+  .addbtn:disabled { opacity: 0.32; }
+  .composeExtra { padding: 0 12px 12px; }
+  .composeExtra[hidden] { display: none; }
+  .detailsToggle { font-size: 12.5px; font-weight: 600; color: var(--muted); background: transparent; border: 0; cursor: pointer; padding: 2px 14px 8px; white-space: nowrap; }
+
+  /* sheet (menu / data) */
+  .scrim { position: fixed; inset: 0; background: rgba(42,38,32,0.34); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 60; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 50%; transform: translate(-50%, 110%); bottom: 0; width: 100%; max-width: 640px; z-index: 70; background: var(--surface); border-radius: 22px 22px 0 0; padding: 8px 20px calc(24px + var(--safe-bottom)); box-shadow: 0 -8px 40px rgba(42,38,32,0.2); transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+  .sheet.on { transform: translate(-50%, 0); }
+  .grab { width: 40px; height: 5px; border-radius: 999px; background: var(--surface-2); margin: 4px auto 16px; }
+  .sheet h2 { font-family: var(--serif); font-weight: 600; font-size: 22px; margin: 0 0 4px; }
+  .sheet p { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin: 0 0 16px; }
+  .sheetbtn { width: 100%; text-align: left; display: flex; align-items: center; gap: 12px; padding: 14px 14px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; margin-bottom: 9px; }
+  .sheetbtn span.sub { font-weight: 400; color: var(--muted); font-size: 12.5px; display: block; margin-top: 1px; }
+  .sheetbtn .ic { flex: 0 0 auto; color: var(--accent); }
+  .sheetbtn.danger { color: var(--hi); } .sheetbtn.danger .ic { color: var(--hi); }
+
+  .toast { position: fixed; left: 50%; bottom: calc(96px + var(--safe-bottom)); transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--paper); font-size: 13.5px; font-weight: 500; padding: 11px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(42,38,32,0.3); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 90; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <div class="headtop">
+      <div>
+        <div class="kicker" id="kicker">Today &amp; soon</div>
+        <h1 class="title" id="title">To do</h1>
+      </div>
+      <button class="menubtn" id="menuBtn" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="count" id="count"></div>
+  </header>
+
+  <div class="seg" role="tablist">
+    <button id="tabTodos" role="tab" aria-selected="true">To do</button>
+    <button id="tabIdeas" role="tab" aria-selected="false">Ideas</button>
+  </div>
+
+  <main class="scroll" id="list"></main>
+
+  <div class="compose">
+    <div class="composeInner">
+      <div class="composeTop">
+        <input id="composeInput" type="text" autocomplete="off" enterkeyhint="done" />
+        <button class="addbtn" id="addBtn" aria-label="Add" disabled>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <button class="detailsToggle" id="detailsToggle"></button>
+      <div class="composeExtra" id="composeExtra" hidden>
+        <div class="fieldrow" id="composeTodoFields">
+          <input class="field" type="date" id="composeDue" />
+          <select class="field" id="composePri">
+            <option value="High">High</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+        <textarea class="field" id="composeNotes" rows="2"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <h2>Your lists</h2>
+  <p>Everything is saved on this device, in this browser. Back it up now and then.</p>
+  <button class="sheetbtn" id="exportBtn">
+    <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span>Export a backup<span class="sub">Download all tasks &amp; ideas as a file</span></span>
+  </button>
+  <button class="sheetbtn" id="importBtn">
+    <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 21V9m0 0l-4 4m4-4l4 4M5 5h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span>Restore from backup<span class="sub">Replace everything with a saved file</span></span>
+  </button>
+  <button class="sheetbtn danger" id="clearDoneBtn">
+    <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 7h14M9 7V5h6v2m-7 0l1 13h6l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span>Clear completed to-dos<span class="sub">Remove everything you've checked off</span></span>
+  </button>
+  <input type="file" id="importFile" accept="application/json,.json" hidden />
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- model ----------
+  var STORAGE_KEY = 'mynotesapp.v1';
+  var PRIORITY_RANK = { High: 0, Medium: 1, Low: 2 };
+  var state = load();
+  var tab = 'todos'; // 'todos' | 'ideas'
+
+  function uid() {
+    return (crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : 's' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && Array.isArray(p.todos) && Array.isArray(p.ideas)) return p;
+      }
+    } catch (e) {}
+    return { todos: [], ideas: [] };
+  }
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (e) { toast('Could not save — storage may be full'); }
+  }
+  function listFor(k) { return k === 'ideas' ? state.ideas : state.todos; }
+
+  // ---------- date helpers ----------
+  function parseDate(s) { if (!s) return null; var d = new Date(s + 'T00:00:00'); return isNaN(d) ? null : d; }
+  function startOfToday() { var d = new Date(); d.setHours(0,0,0,0); return d; }
+  function dayDiff(s) { var d = parseDate(s); if (!d) return null; return Math.round((d - startOfToday()) / 86400000); }
+  function isOverdue(s) { var d = parseDate(s); return d ? d < startOfToday() : false; }
+  function fmtDate(s) {
+    var d = parseDate(s); if (!d) return '';
+    var diff = dayDiff(s);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    if (diff === -1) return 'Yesterday';
+    if (diff > 1 && diff <= 6) return d.toLocaleDateString(undefined, { weekday: 'long' });
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+
+  // ---------- sorting ----------
+  function sortTodos(arr) {
+    return arr.slice().sort(function (a, b) {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      var pr = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+      if (pr !== 0) return pr;
+      if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+      if (a.dueDate) return -1;
+      if (b.dueDate) return 1;
+      return b.createdAt - a.createdAt;
+    });
+  }
+  function sortIdeas(arr) { return arr.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }); }
+
+  // ---------- dom helpers ----------
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function $(id) { return document.getElementById(id); }
+  var checkSVG = '<svg width="15" height="15" viewBox="0 0 14 14"><path d="M2.5 7.5L5.5 10.5L11.5 3.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  // ---------- render ----------
+  var listEl = $('list');
+  var expandedId = null;     // which card is open
+  var editingId = null;      // which card is in edit mode
+
+  function render() {
+    var isIdea = tab === 'ideas';
+    $('kicker').textContent = isIdea ? 'Someday' : 'Today & soon';
+    $('title').textContent = isIdea ? 'Ideas' : 'To do';
+    $('tabTodos').setAttribute('aria-selected', String(!isIdea));
+    $('tabIdeas').setAttribute('aria-selected', String(isIdea));
+
+    var raw = listFor(tab);
+    var items = isIdea ? sortIdeas(raw) : sortTodos(raw);
+    var open = items.filter(function (x) { return !x.done; });
+    var done = items.filter(function (x) { return x.done; });
+
+    $('count').textContent = isIdea
+      ? (items.length + ' idea' + (items.length === 1 ? '' : 's') + ' kept')
+      : (open.length + ' open · ' + done.length + ' done');
+
+    $('composeInput').placeholder = isIdea ? 'Capture an idea…' : 'Add a task…';
+    $('detailsToggle').textContent = isIdea ? '+ Add details' : '+ Due date & priority';
+    $('composeTodoFields').style.display = isIdea ? 'none' : 'flex';
+
+    listEl.innerHTML = '';
+    if (items.length === 0) {
+      listEl.appendChild(el('div', 'empty', isIdea ? 'No ideas captured yet.' : 'Nothing on your plate.'));
+      return;
+    }
+    open.forEach(function (it) { listEl.appendChild(renderCard(it, isIdea)); });
+    if (done.length) {
+      listEl.appendChild(el('div', 'sectlabel', 'Done'));
+      done.forEach(function (it) { listEl.appendChild(renderCard(it, isIdea)); });
+    }
+  }
+
+  function renderCard(it, isIdea) {
+    var card = el('div', 'card' + (it.done ? ' done' : ''));
+
+    var row = el('div', 'row');
+    if (isIdea) {
+      row.appendChild(el('div', 'ideabullet'));
+    } else {
+      var chk = el('button', 'check' + (it.done ? ' on' : ''));
+      chk.setAttribute('aria-label', it.done ? 'Mark not done' : 'Mark done');
+      chk.innerHTML = checkSVG;
+      chk.addEventListener('click', function (e) { e.stopPropagation(); toggleDone(it); });
+      row.appendChild(chk);
+    }
+
+    var body = el('div', 'body');
+    body.appendChild(el('div', 'itemtitle', it.title));
+
+    if (!isIdea) {
+      var meta = el('div', 'meta');
+      var pri = el('span', 'badge pri-' + it.priority);
+      pri.appendChild(el('span', 'dot'));
+      pri.appendChild(document.createTextNode(it.priority));
+      meta.appendChild(pri);
+      if (it.dueDate) {
+        var over = isOverdue(it.dueDate) && !it.done;
+        meta.appendChild(el('span', 'badge due' + (over ? ' over' : ''), fmtDate(it.dueDate)));
+      }
+      body.appendChild(meta);
+    }
+    if (it.notes && expandedId !== it.id) {
+      body.appendChild(el('div', 'notesline clamp', it.notes));
+    }
+    body.addEventListener('click', function () { toggleExpand(it); });
+    row.appendChild(body);
+    card.appendChild(row);
+
+    if (expandedId === it.id) {
+      card.appendChild(editingId === it.id ? renderEdit(it, isIdea) : renderExpanded(it));
+    }
+    return card;
+  }
+
+  function renderExpanded(it) {
+    var exp = el('div', 'exp');
+    var full = el('div', 'full' + (it.notes ? '' : ' empty'), it.notes || 'No notes yet.');
+    exp.appendChild(full);
+    var actions = el('div', 'actions');
+    var edit = el('button', 'btn', 'Edit');
+    edit.addEventListener('click', function () { editingId = it.id; render(); });
+    actions.appendChild(edit);
+    var del = el('button', 'btn del', 'Delete');
+    var armed = false;
+    del.addEventListener('click', function () {
+      if (!armed) { armed = true; del.textContent = 'Tap to confirm'; setTimeout(function () { armed = false; del.textContent = 'Delete'; }, 2600); return; }
+      removeItem(it);
+    });
+    actions.appendChild(del);
+    exp.appendChild(actions);
+    return exp;
+  }
+
+  function renderEdit(it, isIdea) {
+    var exp = el('div', 'exp');
+    var titleI = el('input', 'field'); titleI.type = 'text'; titleI.value = it.title; titleI.placeholder = 'Title';
+    exp.appendChild(titleI);
+
+    var dueI, priS;
+    if (!isIdea) {
+      var fr = el('div', 'fieldrow');
+      dueI = el('input', 'field'); dueI.type = 'date'; dueI.value = it.dueDate || '';
+      priS = el('select', 'field');
+      ['High', 'Medium', 'Low'].forEach(function (p) { var o = el('option', null, p); o.value = p; if (p === it.priority) o.selected = true; priS.appendChild(o); });
+      fr.appendChild(dueI); fr.appendChild(priS);
+      exp.appendChild(fr);
+    }
+    var notesI = el('textarea', 'field'); notesI.value = it.notes || ''; notesI.placeholder = 'Notes / details'; notesI.rows = 3;
+    exp.appendChild(notesI);
+
+    var actions = el('div', 'actions');
+    var cancel = el('button', 'btn', 'Cancel');
+    cancel.addEventListener('click', function () { editingId = null; render(); });
+    var save = el('button', 'btn primary', 'Save');
+    save.addEventListener('click', function () {
+      var t = titleI.value.trim();
+      if (t) it.title = t;
+      if (!isIdea) { it.dueDate = dueI.value; it.priority = priS.value; }
+      it.notes = notesI.value;
+      editingId = null; persist(); render();
+    });
+    actions.appendChild(cancel); actions.appendChild(save);
+    exp.appendChild(actions);
+    return exp;
+  }
+
+  // ---------- actions ----------
+  function toggleDone(it) {
+    it.done = !it.done;
+    if (it.done && expandedId === it.id) { expandedId = null; editingId = null; }
+    persist(); render();
+  }
+  function toggleExpand(it) {
+    if (expandedId === it.id) { expandedId = null; editingId = null; }
+    else { expandedId = it.id; editingId = null; }
+    render();
+  }
+  function removeItem(it) {
+    var arr = listFor(tab);
+    var i = arr.indexOf(it);
+    if (i >= 0) arr.splice(i, 1);
+    if (expandedId === it.id) { expandedId = null; editingId = null; }
+    persist(); render();
+  }
+
+  // ---------- compose ----------
+  var composeInput = $('composeInput');
+  var addBtn = $('addBtn');
+  var composeExtra = $('composeExtra');
+
+  function refreshAddState() { addBtn.disabled = composeInput.value.trim() === ''; }
+  composeInput.addEventListener('input', refreshAddState);
+  composeInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submitCompose(); } });
+  addBtn.addEventListener('click', submitCompose);
+
+  $('detailsToggle').addEventListener('click', function () {
+    var nowHidden = !composeExtra.hidden;
+    composeExtra.hidden = nowHidden;
+    $('detailsToggle').textContent = nowHidden
+      ? (tab === 'ideas' ? '+ Add details' : '+ Due date & priority')
+      : '– Less';
+  });
+
+  function submitCompose() {
+    var title = composeInput.value.trim();
+    if (!title) return;
+    var isIdea = tab === 'ideas';
+    var item = {
+      id: uid(), title: title, done: false,
+      dueDate: isIdea ? '' : ($('composeDue').value || ''),
+      priority: isIdea ? 'Medium' : $('composePri').value,
+      notes: $('composeNotes').value || '',
+      createdAt: Date.now()
+    };
+    listFor(tab).unshift(item);
+    persist();
+    // reset compose
+    composeInput.value = '';
+    $('composeDue').value = '';
+    $('composePri').value = 'Medium';
+    $('composeNotes').value = '';
+    composeExtra.hidden = true;
+    $('detailsToggle').textContent = isIdea ? '+ Add details' : '+ Due date & priority';
+    refreshAddState();
+    render();
+    listEl.scrollTop = 0;
+  }
+
+  // ---------- tabs ----------
+  $('tabTodos').addEventListener('click', function () { if (tab !== 'todos') { tab = 'todos'; expandedId = null; editingId = null; composeExtra.hidden = true; render(); } });
+  $('tabIdeas').addEventListener('click', function () { if (tab !== 'ideas') { tab = 'ideas'; expandedId = null; editingId = null; composeExtra.hidden = true; render(); } });
+
+  // ---------- menu sheet ----------
+  var scrim = $('scrim'), sheet = $('sheet');
+  function openSheet() { scrim.classList.add('on'); sheet.classList.add('on'); }
+  function closeSheet() { scrim.classList.remove('on'); sheet.classList.remove('on'); }
+  $('menuBtn').addEventListener('click', openSheet);
+  scrim.addEventListener('click', closeSheet);
+
+  $('exportBtn').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var d = new Date().toISOString().slice(0, 10);
+    a.href = url; a.download = 'my-lists-' + d + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    closeSheet(); toast('Backup downloaded');
+  });
+  $('importBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var p = JSON.parse(reader.result);
+        if (p && Array.isArray(p.todos) && Array.isArray(p.ideas)) {
+          state = p; persist(); expandedId = null; editingId = null; render();
+          closeSheet(); toast('Backup restored');
+        } else { toast('That file doesn\u2019t look right'); }
+      } catch (err) { toast('Could not read that file'); }
+      $('importFile').value = '';
+    };
+    reader.readAsText(file);
+  });
+  $('clearDoneBtn').addEventListener('click', function () {
+    var before = state.todos.length;
+    state.todos = state.todos.filter(function (x) { return !x.done; });
+    persist(); render(); closeSheet();
+    toast(before === state.todos.length ? 'Nothing to clear' : 'Completed cleared');
+  });
+
+  // ---------- toast ----------
+  var toastEl = $('toast'), toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2200);
+  }
+
+  // ---------- boot ----------
+  render();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('service-worker.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
