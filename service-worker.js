@@ -1,6 +1,6 @@
 /* service-worker.js — caches the app shell so the app opens offline.
    Bump CACHE version whenever index.html / icons change to force an update. */
-var CACHE = 'mynotesapp-v1';
+var CACHE = 'mynotesapp-v2';
 var SHELL = [
   './',
   './index.html',

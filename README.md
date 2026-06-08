@@ -1,15 +1,18 @@
-# To Do &amp; Ideas
+# To Do, Ideas &amp; Shopping
 
-A calm, personal app with two lists — **To do** and **Ideas** — built as a single
-self-contained web page. Plain HTML, CSS, and JavaScript: no accounts, no server,
-no build step, no dependencies. Your data is saved in the browser on your device.
+A calm, personal app with three lists — **To do**, **Ideas**, and **Shopping** —
+built as a single self-contained web page. Plain HTML, CSS, and JavaScript: no
+accounts, no server, no build step, no dependencies. Your data is saved in the
+browser on your device.
 
 ## Features
 
-- Two lists in one app: **To do** and **Ideas**, switched with the toggle up top.
-- Each item: mark done, due date, priority (High / Medium / Low), notes, edit, delete.
+- Three lists in one app: **To do**, **Ideas**, and **Shopping**, switched with the toggle up top.
+- Each to-do: mark done, due date, priority (High / Medium / Low), notes, edit, delete.
 - To-dos sort by status → priority → due date; completed ones strike through and sink.
 - Overdue dates are highlighted; "Today" / "Tomorrow" shown in plain language.
+- **Shopping list:** add items with an optional quantity, tick items off as you shop,
+  edit or delete them, and use **Tick all / Untick all / Clear basket** for the whole list.
 - Installs to your phone's home screen and **works offline** (PWA).
 - **Backup &amp; restore** from the ⋯ menu — export your lists to a file, or restore one.
 
