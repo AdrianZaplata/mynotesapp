@@ -92,6 +92,14 @@
   .pri-Low .dot { background: var(--lo); }
   .due { color: var(--muted); background: var(--surface-2); }
   .due.over { color: var(--hi); background: color-mix(in oklab, var(--hi) 11%, transparent); }
+  .qty { color: var(--accent); background: color-mix(in oklab, var(--accent) 12%, transparent); }
+
+  /* bulk actions (shopping) */
+  .bulkbar { display: flex; gap: 8px; align-items: center; padding: 8px 6px 2px; }
+  .bulkbar button { flex: 0 0 auto; appearance: none; font-family: var(--sans); font-weight: 600; font-size: 12.5px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: transform .1s, color .2s; }
+  .bulkbar button:active { transform: scale(0.96); }
+  .bulkbar button.clear { margin-left: auto; color: var(--hi); border-color: color-mix(in oklab, var(--hi) 22%, transparent); background: transparent; }
+  .bulkbar button:disabled { opacity: 0.4; cursor: default; }
   .notesline { font-size: 13.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
   .clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -166,6 +174,7 @@
   <div class="seg" role="tablist">
     <button id="tabTodos" role="tab" aria-selected="true">To do</button>
     <button id="tabIdeas" role="tab" aria-selected="false">Ideas</button>
+    <button id="tabShopping" role="tab" aria-selected="false">Shopping</button>
   </div>
 
   <main class="scroll" id="list"></main>
@@ -188,6 +197,7 @@
             <option value="Low">Low</option>
           </select>
         </div>
+        <input class="field" type="text" id="composeQty" autocomplete="off" placeholder="Quantity — e.g. 2, 1 kg, a dozen" />
         <textarea class="field" id="composeNotes" rows="2"></textarea>
       </div>
     </div>
@@ -224,7 +234,7 @@
   var STORAGE_KEY = 'mynotesapp.v1';
   var PRIORITY_RANK = { High: 0, Medium: 1, Low: 2 };
   var state = load();
-  var tab = 'todos'; // 'todos' | 'ideas'
+  var tab = 'todos'; // 'todos' | 'ideas' | 'shopping'
 
   function uid() {
     return (crypto && crypto.randomUUID) ? crypto.randomUUID()
@@ -235,16 +245,19 @@
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var p = JSON.parse(raw);
-        if (p && Array.isArray(p.todos) && Array.isArray(p.ideas)) return p;
+        if (p && Array.isArray(p.todos) && Array.isArray(p.ideas)) {
+          if (!Array.isArray(p.shopping)) p.shopping = []; // migrate older saves
+          return p;
+        }
       }
     } catch (e) {}
-    return { todos: [], ideas: [] };
+    return { todos: [], ideas: [], shopping: [] };
   }
   function persist() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
     catch (e) { toast('Could not save — storage may be full'); }
   }
-  function listFor(k) { return k === 'ideas' ? state.ideas : state.todos; }
+  function listFor(k) { return k === 'ideas' ? state.ideas : k === 'shopping' ? state.shopping : state.todos; }
 
   // ---------- date helpers ----------
   function parseDate(s) { if (!s) return null; var d = new Date(s + 'T00:00:00'); return isNaN(d) ? null : d; }
@@ -285,39 +298,74 @@
   var expandedId = null;     // which card is open
   var editingId = null;      // which card is in edit mode
 
+  function detailsLabel() {
+    return tab === 'ideas' ? '+ Add details'
+      : tab === 'shopping' ? '+ Quantity & notes'
+      : '+ Due date & priority';
+  }
+
   function render() {
     var isIdea = tab === 'ideas';
-    $('kicker').textContent = isIdea ? 'Someday' : 'Today & soon';
-    $('title').textContent = isIdea ? 'Ideas' : 'To do';
-    $('tabTodos').setAttribute('aria-selected', String(!isIdea));
+    var isShop = tab === 'shopping';
+    $('kicker').textContent = isIdea ? 'Someday' : isShop ? 'To buy' : 'Today & soon';
+    $('title').textContent = isIdea ? 'Ideas' : isShop ? 'Shopping' : 'To do';
+    $('tabTodos').setAttribute('aria-selected', String(tab === 'todos'));
     $('tabIdeas').setAttribute('aria-selected', String(isIdea));
+    $('tabShopping').setAttribute('aria-selected', String(isShop));
 
     var raw = listFor(tab);
-    var items = isIdea ? sortIdeas(raw) : sortTodos(raw);
+    var items = (isIdea || isShop) ? sortIdeas(raw) : sortTodos(raw);
     var open = items.filter(function (x) { return !x.done; });
     var done = items.filter(function (x) { return x.done; });
 
     $('count').textContent = isIdea
       ? (items.length + ' idea' + (items.length === 1 ? '' : 's') + ' kept')
+      : isShop
+      ? (open.length + ' to buy · ' + done.length + ' in basket')
       : (open.length + ' open · ' + done.length + ' done');
 
-    $('composeInput').placeholder = isIdea ? 'Capture an idea…' : 'Add a task…';
-    $('detailsToggle').textContent = isIdea ? '+ Add details' : '+ Due date & priority';
-    $('composeTodoFields').style.display = isIdea ? 'none' : 'flex';
+    $('composeInput').placeholder = isIdea ? 'Capture an idea…' : isShop ? 'Add something to buy…' : 'Add a task…';
+    $('detailsToggle').textContent = composeExtra.hidden ? detailsLabel() : '– Less';
+    $('composeTodoFields').style.display = tab === 'todos' ? 'flex' : 'none';
+    $('composeQty').style.display = isShop ? 'block' : 'none';
 
     listEl.innerHTML = '';
     if (items.length === 0) {
-      listEl.appendChild(el('div', 'empty', isIdea ? 'No ideas captured yet.' : 'Nothing on your plate.'));
+      listEl.appendChild(el('div', 'empty', isIdea ? 'No ideas captured yet.' : isShop ? 'Your shopping list is empty.' : 'Nothing on your plate.'));
       return;
     }
+    if (isShop) listEl.appendChild(renderBulkBar(open.length, done.length));
     open.forEach(function (it) { listEl.appendChild(renderCard(it, isIdea)); });
     if (done.length) {
-      listEl.appendChild(el('div', 'sectlabel', 'Done'));
+      listEl.appendChild(el('div', 'sectlabel', isShop ? 'In basket' : 'Done'));
       done.forEach(function (it) { listEl.appendChild(renderCard(it, isIdea)); });
     }
   }
 
+  function renderBulkBar(openCount, doneCount) {
+    var bar = el('div', 'bulkbar');
+    var checkAll = el('button', null, 'Tick all');
+    checkAll.disabled = openCount === 0;
+    checkAll.addEventListener('click', function () { setAllDone(true); });
+    var uncheckAll = el('button', null, 'Untick all');
+    uncheckAll.disabled = doneCount === 0;
+    uncheckAll.addEventListener('click', function () { setAllDone(false); });
+    bar.appendChild(checkAll);
+    bar.appendChild(uncheckAll);
+
+    var clear = el('button', 'clear', 'Clear basket');
+    clear.disabled = doneCount === 0;
+    var armed = false;
+    clear.addEventListener('click', function () {
+      if (!armed) { armed = true; clear.textContent = 'Tap to confirm'; setTimeout(function () { armed = false; clear.textContent = 'Clear basket'; }, 2600); return; }
+      clearBought();
+    });
+    bar.appendChild(clear);
+    return bar;
+  }
+
   function renderCard(it, isIdea) {
+    var isShop = tab === 'shopping';
     var card = el('div', 'card' + (it.done ? ' done' : ''));
 
     var row = el('div', 'row');
@@ -334,7 +382,13 @@
     var body = el('div', 'body');
     body.appendChild(el('div', 'itemtitle', it.title));
 
-    if (!isIdea) {
+    if (isShop) {
+      if (it.qty) {
+        var meta = el('div', 'meta');
+        meta.appendChild(el('span', 'badge qty', it.qty));
+        body.appendChild(meta);
+      }
+    } else if (!isIdea) {
       var meta = el('div', 'meta');
       var pri = el('span', 'badge pri-' + it.priority);
       pri.appendChild(el('span', 'dot'));
@@ -379,12 +433,16 @@
   }
 
   function renderEdit(it, isIdea) {
+    var isShop = tab === 'shopping';
     var exp = el('div', 'exp');
     var titleI = el('input', 'field'); titleI.type = 'text'; titleI.value = it.title; titleI.placeholder = 'Title';
     exp.appendChild(titleI);
 
-    var dueI, priS;
-    if (!isIdea) {
+    var dueI, priS, qtyI;
+    if (isShop) {
+      qtyI = el('input', 'field'); qtyI.type = 'text'; qtyI.value = it.qty || ''; qtyI.placeholder = 'Quantity — e.g. 2, 1 kg, a dozen';
+      exp.appendChild(qtyI);
+    } else if (!isIdea) {
       var fr = el('div', 'fieldrow');
       dueI = el('input', 'field'); dueI.type = 'date'; dueI.value = it.dueDate || '';
       priS = el('select', 'field');
@@ -402,7 +460,8 @@
     save.addEventListener('click', function () {
       var t = titleI.value.trim();
       if (t) it.title = t;
-      if (!isIdea) { it.dueDate = dueI.value; it.priority = priS.value; }
+      if (isShop) { it.qty = qtyI.value.trim(); }
+      else if (!isIdea) { it.dueDate = dueI.value; it.priority = priS.value; }
       it.notes = notesI.value;
       editingId = null; persist(); render();
     });
@@ -429,6 +488,18 @@
     if (expandedId === it.id) { expandedId = null; editingId = null; }
     persist(); render();
   }
+  function setAllDone(value) {
+    var arr = listFor(tab);
+    arr.forEach(function (it) { it.done = value; });
+    if (value) { expandedId = null; editingId = null; }
+    persist(); render();
+  }
+  function clearBought() {
+    state.shopping = state.shopping.filter(function (x) { return !x.done; });
+    expandedId = null; editingId = null;
+    persist(); render();
+    toast('Basket cleared');
+  }
 
   // ---------- compose ----------
   var composeInput = $('composeInput');
@@ -443,39 +514,48 @@
   $('detailsToggle').addEventListener('click', function () {
     var nowHidden = !composeExtra.hidden;
     composeExtra.hidden = nowHidden;
-    $('detailsToggle').textContent = nowHidden
-      ? (tab === 'ideas' ? '+ Add details' : '+ Due date & priority')
-      : '– Less';
+    $('detailsToggle').textContent = nowHidden ? detailsLabel() : '– Less';
   });
 
   function submitCompose() {
     var title = composeInput.value.trim();
     if (!title) return;
     var isIdea = tab === 'ideas';
+    var isShop = tab === 'shopping';
     var item = {
       id: uid(), title: title, done: false,
-      dueDate: isIdea ? '' : ($('composeDue').value || ''),
-      priority: isIdea ? 'Medium' : $('composePri').value,
       notes: $('composeNotes').value || '',
       createdAt: Date.now()
     };
+    if (isShop) {
+      item.qty = $('composeQty').value.trim();
+    } else if (!isIdea) {
+      item.dueDate = $('composeDue').value || '';
+      item.priority = $('composePri').value;
+    } else {
+      item.dueDate = '';
+      item.priority = 'Medium';
+    }
     listFor(tab).unshift(item);
     persist();
     // reset compose
     composeInput.value = '';
     $('composeDue').value = '';
     $('composePri').value = 'Medium';
+    $('composeQty').value = '';
     $('composeNotes').value = '';
     composeExtra.hidden = true;
-    $('detailsToggle').textContent = isIdea ? '+ Add details' : '+ Due date & priority';
+    $('detailsToggle').textContent = detailsLabel();
     refreshAddState();
     render();
     listEl.scrollTop = 0;
   }
 
   // ---------- tabs ----------
-  $('tabTodos').addEventListener('click', function () { if (tab !== 'todos') { tab = 'todos'; expandedId = null; editingId = null; composeExtra.hidden = true; render(); } });
-  $('tabIdeas').addEventListener('click', function () { if (tab !== 'ideas') { tab = 'ideas'; expandedId = null; editingId = null; composeExtra.hidden = true; render(); } });
+  function switchTab(next) { if (tab !== next) { tab = next; expandedId = null; editingId = null; composeExtra.hidden = true; render(); } }
+  $('tabTodos').addEventListener('click', function () { switchTab('todos'); });
+  $('tabIdeas').addEventListener('click', function () { switchTab('ideas'); });
+  $('tabShopping').addEventListener('click', function () { switchTab('shopping'); });
 
   // ---------- menu sheet ----------
   var scrim = $('scrim'), sheet = $('sheet');
@@ -503,6 +583,7 @@
       try {
         var p = JSON.parse(reader.result);
         if (p && Array.isArray(p.todos) && Array.isArray(p.ideas)) {
+          if (!Array.isArray(p.shopping)) p.shopping = [];
           state = p; persist(); expandedId = null; editingId = null; render();
           closeSheet(); toast('Backup restored');
         } else { toast('That file doesn\u2019t look right'); }
